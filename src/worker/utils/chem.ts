@@ -38,9 +38,18 @@ export const getSvg = ({
   alignmentDetails?: AlignmentDetails;
   removeHs?: boolean;
 }) => {
+  let input = smiles;
+  if (smiles.includes('[#')) {
+    // A SMARTS read as SMILES gives radicals: [#6]-[#8] becomes [C][O], not CO.
+    // Plain SMILES skip this: get_smiles() renumbers the atoms.
+    const [qmol] = get_query_molecules([smiles], globalThis.workerRDKit);
+    if (!qmol) return null;
+    input = qmol.get_smiles();
+    release_molecules([qmol]);
+  }
   const molecules = alignmentDetails
-    ? get_molecules([smiles, alignmentDetails.molBlock], globalThis.workerRDKit, { removeHs })
-    : get_molecules([smiles], globalThis.workerRDKit, { removeHs });
+    ? get_molecules([input, alignmentDetails.molBlock], globalThis.workerRDKit, { removeHs })
+    : get_molecules([input], globalThis.workerRDKit, { removeHs });
 
   const [mol] = molecules;
   if (!mol) return null;
